@@ -202,17 +202,23 @@
     </div>
 
     <div class="card">
-      <div class="grid">
-        <div id="identityPickerWrap" style="display: none;">
-          <label for="identitySelect">Who are you right now? (Company + Role Badge)</label>
-          <select id="identitySelect"></select>
+      <div class="row-header">
+        <div style="flex: 1; min-width: 260px;">
+          <div id="identityPickerWrap" style="display: none;">
+            <label for="identitySelect">Select Feed / Reader Identity</label>
+            <select id="identitySelect"></select>
+          </div>
+          <div id="manualTokenWrap" style="margin-top: 8px;">
+            <label for="tokenInput">API Bearer Token</label>
+            <input id="tokenInput" type="password" placeholder="Paste token from .env" autocomplete="off" />
+          </div>
         </div>
-        <div>
-          <label for="tokenInput">API Bearer Token</label>
-          <input id="tokenInput" type="password" placeholder="Paste token from .env" autocomplete="off" />
+        <div style="display: flex; gap: 8px; align-items: center;">
+          <span id="tokenSyncBadge" class="badge ok" style="display: none;">Token synced automatically</span>
+          <button type="button" class="secondary-btn" id="toggleManualBtn" style="display: none;">Use custom token</button>
         </div>
       </div>
-      <div style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+      <div style="margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
         <span id="roleBadge" class="badge info">Waiting for identity...</span>
         <span id="identityHint" class="hint" style="margin-top: 0;"></span>
       </div>
@@ -356,6 +362,9 @@ Payment terms: net 60 days.</textarea>
 
   <script>
     const tokenInput = document.getElementById("tokenInput");
+    const manualTokenWrap = document.getElementById("manualTokenWrap");
+    const tokenSyncBadge = document.getElementById("tokenSyncBadge");
+    const toggleManualBtn = document.getElementById("toggleManualBtn");
     const identitySelect = document.getElementById("identitySelect");
     const identityPickerWrap = document.getElementById("identityPickerWrap");
     const identityHint = document.getElementById("identityHint");
@@ -382,6 +391,7 @@ Payment terms: net 60 days.</textarea>
         return;
       }
       tokenInput.value = ident.token;
+      tokenSyncBadge.textContent = `Token synced for ${ident.id}`;
       if (ident.role === "operations") {
         roleBadge.textContent = `${ident.company_id.toUpperCase()} • Operations Reader (sees 'operations' docs only; blocked from POST /events)`;
         roleBadge.className = "badge info";
@@ -394,6 +404,12 @@ Payment terms: net 60 days.</textarea>
       }
       refreshCabinet();
     }
+
+    toggleManualBtn.addEventListener("click", () => {
+      const showing = manualTokenWrap.style.display !== "none";
+      manualTokenWrap.style.display = showing ? "none" : "block";
+      toggleManualBtn.textContent = showing ? "Use custom token" : "Hide custom token";
+    });
 
     async function checkHealth() {
       try {
@@ -430,7 +446,10 @@ Payment terms: net 60 days.</textarea>
         }
 
         identityPickerWrap.style.display = "block";
-        identityHint.textContent = "Auto-fills token from local .env (disabled when ENABLE_DEV_TOKEN_PICKER is off).";
+        manualTokenWrap.style.display = "none";
+        tokenSyncBadge.style.display = "inline-block";
+        toggleManualBtn.style.display = "inline-block";
+        identityHint.textContent = "Switching the dropdown automatically syncs that identity's token.";
         updateIdentityDisplay();
       } catch {
         identityHint.textContent = "Manual mode: paste any token from your .env file.";
