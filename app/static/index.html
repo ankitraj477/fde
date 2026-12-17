@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Synq AI — Procurement Payment Terms Explorer</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+      margin: 0;
+      padding: 20px 16px 40px;
+      line-height: 1.45;
+    }
+    .container { max-width: 1120px; margin: 0 auto; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    h1 { font-size: 1.4rem; margin: 0; }
+    h2 { font-size: 1.05rem; margin: 0 0 10px; }
+    h3 { font-size: 0.95rem; margin: 14px 0 8px; color: #334155; }
+    .badge {
+      display: inline-block;
+      font-size: 0.76rem;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #334155;
+      font-weight: 600;
+    }
+    .badge.ok { background: #dcfce7; color: #166534; }
+    .badge.warn { background: #fef3c7; color: #92400e; }
+    .badge.err { background: #fee2e2; color: #991b1b; }
+    .badge.info { background: #dbeafe; color: #1e40af; }
+    .banner {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 14px;
+      font-size: 0.9rem;
+      color: #1e3a8a;
+    }
+    .banner strong { color: #172554; }
+    .card {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 16px 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 860px) { .two-col { grid-template-columns: 1fr; } }
+    @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
+    label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 4px;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font: inherit;
+      font-size: 0.9rem;
+      background: #ffffff;
+    }
+    textarea { min-height: 68px; resize: vertical; }
+    button {
+      margin-top: 10px;
+      padding: 8px 14px;
+      border: none;
+      border-radius: 6px;
+      background: #2563eb;
+      color: #ffffff;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    button:hover { background: #1d4ed8; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .chip {
+      margin-top: 0;
+      padding: 4px 10px;
+      font-size: 0.76rem;
+      background: #eef2ff;
+      color: #3730a3;
+      border-radius: 999px;
+      border: 1px solid #c7d2fe;
+    }
+    .chip:hover { background: #e0e7ff; }
+    .chip.warn { background: #fffbeb; color: #92400e; border-color: #fde68a; }
+    .chip.warn:hover { background: #fef3c7; }
+    .hint { font-size: 0.82rem; color: #475569; margin-top: 6px; }
+    .result {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 8px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      display: none;
+    }
+    .result.visible { display: block; }
+    .explain {
+      margin: 6px 0 0;
+      font-size: 0.86rem;
+      color: #334155;
+    }
+    .citation {
+      margin-top: 8px;
+      padding: 8px 10px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 0.84rem;
+    }
+    pre {
+      margin: 8px 0 0;
+      font-size: 0.78rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: #334155;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+      margin-top: 6px;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid #e2e8f0;
+      vertical-align: top;
+    }
+    th {
+      background: #f8fafc;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: #475569;
+    }
+    tr.dimmed td { opacity: 0.58; }
+    .excerpt-cell {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.78rem;
+      white-space: pre-wrap;
+      max-width: 300px;
+    }
+    .row-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .secondary-btn {
+      margin-top: 0;
+      background: #e2e8f0;
+      color: #1e293b;
+      padding: 5px 11px;
+      font-size: 0.8rem;
+    }
+    .secondary-btn:hover { background: #cbd5e1; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Synq AI — Procurement Payment Terms Explorer</h1>
+      </div>
+      <span id="healthBadge" class="badge">Checking /health...</span>
+    </header>
+
+    <div class="banner">
+      <strong>What this app does in 3 steps:</strong>
+      <strong>(1)</strong> Pick a company &amp; badge below (Alder or Birch).
+      <strong>(2)</strong> Ask <em>"What are the payment terms?"</em> or send a contract update event.
+      <strong>(3)</strong> Watch the <strong>Live Filing Cabinet</strong> at the bottom—older late revisions never overwrite newer ones, withdrawn contracts stay dead, and Operations can never see Finance-only contracts.
+    </div>
+
+    <div class="card">
+      <div class="grid">
+        <div id="identityPickerWrap" style="display: none;">
+          <label for="identitySelect">Who are you right now? (Company + Role Badge)</label>
+          <select id="identitySelect"></select>
+        </div>
+        <div>
+          <label for="tokenInput">API Bearer Token</label>
+          <input id="tokenInput" type="password" placeholder="Paste token from .env" autocomplete="off" />
+        </div>
+      </div>
+      <div style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+        <span id="roleBadge" class="badge info">Waiting for identity...</span>
+        <span id="identityHint" class="hint" style="margin-top: 0;"></span>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <h2>1. Ask a Procurement Question (<code>POST /answers</code>)</h2>
+        <div class="hint" style="margin-top: 0; margin-bottom: 10px;">
+          Checks only the <strong>latest version</strong> of active contracts that your badge is allowed to read.
+        </div>
+        <form id="answerForm">
+          <label for="ansSupplier">Supplier Name</label>
+          <input id="ansSupplier" type="text" value="Kite Bearings" required />
+          <div class="chips">
+            <button type="button" class="chip" data-supplier="Kite Bearings">Kite Bearings</button>
+            <button type="button" class="chip" data-supplier="Finch Metals">Finch Metals (withdrawn)</button>
+            <button type="button" class="chip" data-supplier="Cedar Components">Cedar Components (no net N days)</button>
+            <button type="button" class="chip" data-supplier="Wren Plastics">Wren Plastics (Finance only)</button>
+          </div>
+
+          <div style="margin-top: 10px;">
+            <label for="ansQuestion">Question</label>
+            <input id="ansQuestion" type="text" value="What are the payment terms?" required />
+          </div>
+          <button type="submit">Ask Question</button>
+        </form>
+        <div id="answerResult" class="result"></div>
+      </div>
+
+      <div class="card">
+        <h2>2. Send a Contract Update (<code>POST /events</code>)</h2>
+        <div class="hint" style="margin-top: 0; margin-bottom: 6px;">
+          Only <strong>Feed (Writer)</strong> badges can send events. Try a 1-click scenario:
+        </div>
+        <div class="chips" style="margin-bottom: 10px;">
+          <button type="button" class="chip" id="presetNew">Newer Rev (terms-02 rev 2)</button>
+          <button type="button" class="chip" id="presetStale">Late Old Rev (terms-01 rev 1)</button>
+          <button type="button" class="chip" id="presetRetry">Exact Retry (evt-002)</button>
+          <button type="button" class="chip warn" id="presetConflict">Conflict 409 (evt-010)</button>
+          <button type="button" class="chip warn" id="presetWithdraw">Withdraw (terms-02 rev 5)</button>
+        </div>
+
+        <form id="eventForm">
+          <div class="grid">
+            <div>
+              <label for="evtId">Event ID</label>
+              <input id="evtId" type="text" value="evt-011" required />
+            </div>
+            <div>
+              <label for="docId">Document ID</label>
+              <input id="docId" type="text" value="terms-02" required />
+            </div>
+            <div>
+              <label for="evtRevision">Revision (1, 2, 3...)</label>
+              <input id="evtRevision" type="number" min="1" value="2" required />
+            </div>
+            <div>
+              <label for="evtOperation">Operation</label>
+              <select id="evtOperation">
+                <option value="upsert">upsert (add/update)</option>
+                <option value="withdraw">withdraw (cancel doc)</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="upsertFields" style="margin-top: 10px;">
+            <div class="grid">
+              <div>
+                <label for="evtSupplier">Supplier</label>
+                <input id="evtSupplier" type="text" value="Kite Bearings" />
+              </div>
+              <div>
+                <label for="evtVisibility">Visibility</label>
+                <select id="evtVisibility">
+                  <option value="operations">operations (Ops + Finance)</option>
+                  <option value="finance">finance (Finance only)</option>
+                </select>
+              </div>
+            </div>
+            <div style="margin-top: 10px;">
+              <label for="evtExcerpt">Contract Excerpt</label>
+              <textarea id="evtExcerpt">Updated supplier schedule.
+Payment terms: net 60 days.</textarea>
+            </div>
+          </div>
+
+          <button type="submit">Send Event</button>
+        </form>
+        <div id="eventResult" class="result"></div>
+      </div>
+    </div>
+
+    <div class="card" id="cabinetCard" style="display: none;">
+      <div class="row-header">
+        <div>
+          <h2 style="margin-bottom: 2px;">
+            3. Live Filing Cabinet — <span id="cabinetCompany">ALDER</span> (Neon PostgreSQL)
+          </h2>
+          <div class="hint" style="margin-top: 0;">
+            Shows what is actually stored in PostgreSQL right now for this company, and what your current badge is allowed to see.
+          </div>
+        </div>
+        <button type="button" class="secondary-btn" id="refreshBtn">Refresh Table</button>
+      </div>
+
+      <h3>Current Latest Document States (<code>documents</code> table)</h3>
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Document</th>
+              <th>Latest Rev</th>
+              <th>Supplier</th>
+              <th>Visibility</th>
+              <th>State</th>
+              <th>Your Access</th>
+              <th>Stored Excerpt</th>
+            </tr>
+          </thead>
+          <tbody id="docsBody"></tbody>
+        </table>
+      </div>
+
+      <h3>Recent Event History (<code>ingest_events</code> table — newest first)</h3>
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Event ID</th>
+              <th>Document</th>
+              <th>Revision</th>
+              <th>Outcome</th>
+            </tr>
+          </thead>
+          <tbody id="eventsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tokenInput = document.getElementById("tokenInput");
+    const identitySelect = document.getElementById("identitySelect");
+    const identityPickerWrap = document.getElementById("identityPickerWrap");
+    const identityHint = document.getElementById("identityHint");
+    const roleBadge = document.getElementById("roleBadge");
+    const healthBadge = document.getElementById("healthBadge");
+    const opSelect = document.getElementById("evtOperation");
+    const upsertFields = document.getElementById("upsertFields");
+    const cabinetCard = document.getElementById("cabinetCard");
+    const cabinetCompany = document.getElementById("cabinetCompany");
+    const docsBody = document.getElementById("docsBody");
+    const eventsBody = document.getElementById("eventsBody");
+
+    let identitiesList = [];
+
+    function selectedIdentity() {
+      return identitiesList.find((x) => x.id === identitySelect.value) || null;
+    }
+
+    function updateIdentityDisplay() {
+      const ident = selectedIdentity();
+      if (!ident) {
+        roleBadge.textContent = "Manual token mode";
+        roleBadge.className = "badge";
+        return;
+      }
+      tokenInput.value = ident.token;
+      if (ident.role === "operations") {
+        roleBadge.textContent = `${ident.company_id.toUpperCase()} • Operations Reader (sees 'operations' docs only; blocked from POST /events)`;
+        roleBadge.className = "badge info";
+      } else if (ident.role === "finance") {
+        roleBadge.textContent = `${ident.company_id.toUpperCase()} • Finance Reader (sees 'operations' + 'finance' docs; blocked from POST /events)`;
+        roleBadge.className = "badge ok";
+      } else {
+        roleBadge.textContent = `${ident.company_id.toUpperCase()} • Feed Writer (can send POST /events; blocked from POST /answers)`;
+        roleBadge.className = "badge warn";
+      }
+      refreshCabinet();
+    }
+
+    async function checkHealth() {
+      try {
+        const res = await fetch("/health");
+        if (res.ok) {
+          healthBadge.textContent = "Neon PostgreSQL Connected (/health ok)";
+          healthBadge.className = "badge ok";
+        } else {
+          healthBadge.textContent = "DB Unreachable (" + res.status + ")";
+          healthBadge.className = "badge err";
+        }
+      } catch {
+        healthBadge.textContent = "Server Offline";
+        healthBadge.className = "badge err";
+      }
+    }
+
+    async function loadDevIdentities() {
+      try {
+        const res = await fetch("/dev/identities");
+        if (!res.ok) {
+          identityHint.textContent = "Manual mode: paste any token from your .env file.";
+          return;
+        }
+        identitiesList = await res.json();
+        if (!Array.isArray(identitiesList) || identitiesList.length === 0) return;
+
+        identitySelect.replaceChildren();
+        for (const item of identitiesList) {
+          const opt = document.createElement("option");
+          opt.value = item.id;
+          opt.textContent = item.name;
+          identitySelect.appendChild(opt);
+        }
+
+        identityPickerWrap.style.display = "block";
+        identityHint.textContent = "Auto-fills token from local .env (disabled when ENABLE_DEV_TOKEN_PICKER is off).";
+        updateIdentityDisplay();
+      } catch {
+        identityHint.textContent = "Manual mode: paste any token from your .env file.";
+      }
+    }
+
+    function accessStatusForDoc(doc, ident) {
+      if (doc.is_withdrawn) return { text: "WITHDRAWN (ignored)", cls: "err", dim: true };
+      if (!ident) return { text: "UNKNOWN", cls: "", dim: false };
+      if (ident.role === "feed") return { text: "Feed cannot read /answers", cls: "warn", dim: false };
+      if (ident.role === "operations" && doc.visibility === "finance") {
+        return { text: "HIDDEN (Finance only — no fallback)", cls: "err", dim: true };
+      }
+      return { text: "VISIBLE to " + ident.role, cls: "ok", dim: false };
+    }
+
+    function makeBadgeCell(text, cls) {
+      const td = document.createElement("td");
+      const span = document.createElement("span");
+      span.className = "badge" + (cls ? " " + cls : "");
+      span.textContent = text;
+      td.appendChild(span);
+      return td;
+    }
+
+    function makeTextCell(text, extraClass) {
+      const td = document.createElement("td");
+      if (extraClass) td.className = extraClass;
+      td.textContent = text;
+      return td;
+    }
+
+    async function refreshCabinet() {
+      const ident = selectedIdentity();
+      const company = ident ? ident.company_id : "alder";
+      try {
+        const res = await fetch("/dev/state?company_id=" + encodeURIComponent(company));
+        if (!res.ok) return;
+        const data = await res.json();
+        cabinetCard.style.display = "block";
+        cabinetCompany.textContent = data.company_id.toUpperCase();
+
+        docsBody.replaceChildren();
+        for (const doc of data.documents) {
+          const access = accessStatusForDoc(doc, ident);
+          const tr = document.createElement("tr");
+          if (access.dim) tr.className = "dimmed";
+
+          tr.appendChild(makeTextCell(doc.document_id));
+          tr.appendChild(makeTextCell("rev " + doc.latest_revision));
+          tr.appendChild(makeTextCell(doc.supplier || "—"));
+          tr.appendChild(makeTextCell(doc.visibility || "—"));
+          tr.appendChild(
+            makeBadgeCell(
+              doc.is_withdrawn ? "withdrawn" : "active",
+              doc.is_withdrawn ? "err" : "ok"
+            )
+          );
+          tr.appendChild(makeBadgeCell(access.text, access.cls));
+          tr.appendChild(makeTextCell(doc.excerpt || "(cleared on withdraw)", "excerpt-cell"));
+          docsBody.appendChild(tr);
+        }
+
+        eventsBody.replaceChildren();
+        for (const evt of data.events) {
+          const tr = document.createElement("tr");
+          tr.appendChild(makeTextCell(evt.event_id));
+          tr.appendChild(makeTextCell(evt.document_id));
+          tr.appendChild(makeTextCell("rev " + evt.revision));
+          const outcomeCls =
+            evt.status === "applied"
+              ? "ok"
+              : evt.status === "stale"
+              ? "warn"
+              : "info";
+          tr.appendChild(makeBadgeCell(evt.status, outcomeCls));
+          eventsBody.appendChild(tr);
+        }
+      } catch {
+      }
+    }
+
+    identitySelect.addEventListener("change", updateIdentityDisplay);
+    document.getElementById("refreshBtn").addEventListener("click", refreshCabinet);
+
+    for (const chip of document.querySelectorAll(".chip[data-supplier]")) {
+      chip.addEventListener("click", () => {
+        document.getElementById("ansSupplier").value = chip.dataset.supplier;
+      });
+    }
+
+    function syncOperationVisibility() {
+      upsertFields.style.display = opSelect.value === "withdraw" ? "none" : "block";
+    }
+    opSelect.addEventListener("change", syncOperationVisibility);
+
+    document.getElementById("presetNew").addEventListener("click", () => {
+      document.getElementById("evtId").value = "evt-" + Math.floor(100 + Math.random() * 899);
+      document.getElementById("docId").value = "terms-02";
+      document.getElementById("evtRevision").value = 2;
+      opSelect.value = "upsert";
+      syncOperationVisibility();
+      document.getElementById("evtSupplier").value = "Kite Bearings";
+      document.getElementById("evtVisibility").value = "operations";
+      document.getElementById("evtExcerpt").value = "Updated schedule.\nPayment terms: net 60 days.";
+    });
+
+    document.getElementById("presetStale").addEventListener("click", () => {
+      document.getElementById("evtId").value = "evt-stale-" + Math.floor(10 + Math.random() * 89);
+      document.getElementById("docId").value = "terms-01";
+      document.getElementById("evtRevision").value = 1;
+      opSelect.value = "upsert";
+      syncOperationVisibility();
+      document.getElementById("evtSupplier").value = "Kite Bearings";
+      document.getElementById("evtVisibility").value = "operations";
+      document.getElementById("evtExcerpt").value = "Late old revision.\nPayment terms: net 99 days.";
+    });
+
+    document.getElementById("presetRetry").addEventListener("click", () => {
+      document.getElementById("evtId").value = "evt-002";
+      document.getElementById("docId").value = "terms-01";
+      document.getElementById("evtRevision").value = 3;
+      opSelect.value = "upsert";
+      syncOperationVisibility();
+      document.getElementById("evtSupplier").value = "Kite Bearings";
+      document.getElementById("evtVisibility").value = "finance";
+      document.getElementById("evtExcerpt").value = "Alder confidential amendment.\nPayment terms: net 45 days.";
+    });
+
+    document.getElementById("presetConflict").addEventListener("click", () => {
+      document.getElementById("evtId").value = "evt-010";
+      document.getElementById("docId").value = "terms-01";
+      document.getElementById("evtRevision").value = 2;
+      opSelect.value = "upsert";
+      syncOperationVisibility();
+      document.getElementById("evtSupplier").value = "Kite Bearings";
+      document.getElementById("evtVisibility").value = "operations";
+      document.getElementById("evtExcerpt").value = "Alder inconsistent amendment.\nPayment terms: net 61 days.";
+    });
+
+    document.getElementById("presetWithdraw").addEventListener("click", () => {
+      document.getElementById("evtId").value = "evt-withdraw-" + Math.floor(10 + Math.random() * 89);
+      document.getElementById("docId").value = "terms-02";
+      document.getElementById("evtRevision").value = 5;
+      opSelect.value = "withdraw";
+      syncOperationVisibility();
+    });
+
+    const STATUS_EXPLANATIONS = {
+      answered: "All visible latest documents agree on one payment term.",
+      conflicting_evidence: "Visible documents disagree, so the system refuses to guess a number.",
+      insufficient_evidence: "No active, visible document had a matching 'Payment terms: net N days.' line.",
+      applied: "Applied! This revision was higher than what was stored, so the document was updated.",
+      stale: "Ignored (stale)! A higher revision already exists, so this older update left the document untouched.",
+      retry: "Exact retry! Same event_id and same JSON content—returned safely without re-applying.",
+      duplicate_revision: "Duplicate revision! New event_id, but identical document/revision/business fields.",
+    };
+
+    function showErrorBox(container, statusCode, data) {
+      container.replaceChildren();
+      const badge = document.createElement("span");
+      badge.className = "badge err";
+      badge.textContent = "HTTP " + statusCode;
+      const msg = document.createElement("p");
+      msg.className = "explain";
+      if (statusCode === 403) {
+        msg.textContent = "Blocked (403 Forbidden): " + (data.detail || "Your badge does not have permission for this action.");
+      } else if (statusCode === 409) {
+        msg.textContent = "Conflict (409): " + (data.detail || "Payload conflicts with previously recorded data.");
+      } else {
+        msg.textContent = data.detail || "Request rejected.";
+      }
+      const pre = document.createElement("pre");
+      pre.textContent = JSON.stringify(data, null, 2);
+      container.appendChild(badge);
+      container.appendChild(msg);
+      container.appendChild(pre);
+      container.classList.add("visible");
+    }
+
+    document.getElementById("answerForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const box = document.getElementById("answerResult");
+      const token = tokenInput.value.trim();
+
+      const res = await fetch("/answers", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: "Bearer " + token } : {}),
+        },
+        body: JSON.stringify({
+          supplier: document.getElementById("ansSupplier").value,
+          question: document.getElementById("ansQuestion").value,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        showErrorBox(box, res.status, data);
+        return;
+      }
+
+      box.replaceChildren();
+      const badge = document.createElement("span");
+      badge.className =
+        data.status === "answered"
+          ? "badge ok"
+          : data.status === "conflicting_evidence"
+          ? "badge warn"
+          : "badge";
+      badge.textContent =
+        data.net_days !== undefined
+          ? `${data.status} — Net ${data.net_days} days`
+          : data.status;
+
+      const explain = document.createElement("p");
+      explain.className = "explain";
+      explain.textContent = STATUS_EXPLANATIONS[data.status] || "";
+
+      box.appendChild(badge);
+      box.appendChild(explain);
+
+      if (Array.isArray(data.citations) && data.citations.length > 0) {
+        for (const c of data.citations) {
+          const item = document.createElement("div");
+          item.className = "citation";
+          item.textContent = `Proof from ${c.document_id} (rev ${c.revision}): "${c.line}"`;
+          box.appendChild(item);
+        }
+      }
+      box.classList.add("visible");
+    });
+
+    document.getElementById("eventForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const box = document.getElementById("eventResult");
+      const token = tokenInput.value.trim();
+      const operation = opSelect.value;
+
+      const payload = {
+        event_id: document.getElementById("evtId").value,
+        document_id: document.getElementById("docId").value,
+        revision: Number(document.getElementById("evtRevision").value),
+        operation,
+      };
+      if (operation === "upsert") {
+        payload.supplier = document.getElementById("evtSupplier").value;
+        payload.visibility = document.getElementById("evtVisibility").value;
+        payload.excerpt = document.getElementById("evtExcerpt").value;
+      }
+
+      const res = await fetch("/events", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: "Bearer " + token } : {}),
+        },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        showErrorBox(box, res.status, data);
+        return;
+      }
+
+      box.replaceChildren();
+      const badge = document.createElement("span");
+      badge.className = data.status === "applied" ? "badge ok" : "badge info";
+      badge.textContent = `HTTP ${res.status} — ${data.status}`;
+
+      const explain = document.createElement("p");
+      explain.className = "explain";
+      explain.textContent = STATUS_EXPLANATIONS[data.status] || "";
+
+      const pre = document.createElement("pre");
+      pre.textContent = JSON.stringify(data, null, 2);
+
+      box.appendChild(badge);
+      box.appendChild(explain);
+      box.appendChild(pre);
+      box.classList.add("visible");
+      refreshCabinet();
+    });
+
+    checkHealth();
+    loadDevIdentities();
+  </script>
+</body>
+</html>
