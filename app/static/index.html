@@ -204,13 +204,13 @@
     <div class="card">
       <div class="row-header">
         <div style="flex: 1; min-width: 260px;">
-          <div id="identityPickerWrap" style="display: none;">
+          <div id="identityPickerWrap">
             <label for="identitySelect">Select Feed / Reader Identity</label>
             <select id="identitySelect"></select>
           </div>
-          <div id="manualTokenWrap" style="margin-top: 8px;">
+          <div id="manualTokenWrap" style="margin-top: 8px; display: none;">
             <label for="tokenInput">API Bearer Token</label>
-            <input id="tokenInput" type="password" placeholder="Paste token from .env" autocomplete="off" />
+            <input id="tokenInput" type="password" placeholder="Optional custom token" autocomplete="off" />
           </div>
         </div>
         <div style="display: flex; gap: 8px; align-items: center;">
@@ -383,15 +383,34 @@ Payment terms: net 60 days.</textarea>
       return identitiesList.find((x) => x.id === identitySelect.value) || null;
     }
 
-    function updateIdentityDisplay() {
+    async function updateIdentityDisplay() {
       const ident = selectedIdentity();
-      if (!ident) {
-        roleBadge.textContent = "Manual token mode";
-        roleBadge.className = "badge";
-        return;
+      if (!ident) return;
+
+      tokenSyncBadge.textContent = "Generating token...";
+      tokenSyncBadge.className = "badge info";
+      tokenSyncBadge.style.display = "inline-block";
+
+      try {
+        const res = await fetch("/ui/token", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ identity: ident.id }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          tokenInput.value = data.token;
+          tokenSyncBadge.textContent = `Token generated & synced for ${ident.id}`;
+          tokenSyncBadge.className = "badge ok";
+        } else {
+          tokenSyncBadge.textContent = "Failed to sync token";
+          tokenSyncBadge.className = "badge err";
+        }
+      } catch {
+        tokenSyncBadge.textContent = "Failed to sync token";
+        tokenSyncBadge.className = "badge err";
       }
-      tokenInput.value = ident.token;
-      tokenSyncBadge.textContent = `Token synced for ${ident.id}`;
+
       if (ident.role === "operations") {
         roleBadge.textContent = `${ident.company_id.toUpperCase()} • Operations Reader (sees 'operations' docs only; blocked from POST /events)`;
         roleBadge.className = "badge info";
@@ -429,11 +448,8 @@ Payment terms: net 60 days.</textarea>
 
     async function loadDevIdentities() {
       try {
-        const res = await fetch("/dev/identities");
-        if (!res.ok) {
-          identityHint.textContent = "Manual mode: paste any token from your .env file.";
-          return;
-        }
+        const res = await fetch("/ui/identities");
+        if (!res.ok) return;
         identitiesList = await res.json();
         if (!Array.isArray(identitiesList) || identitiesList.length === 0) return;
 
@@ -449,10 +465,10 @@ Payment terms: net 60 days.</textarea>
         manualTokenWrap.style.display = "none";
         tokenSyncBadge.style.display = "inline-block";
         toggleManualBtn.style.display = "inline-block";
-        identityHint.textContent = "Switching the dropdown automatically syncs that identity's token.";
-        updateIdentityDisplay();
+        identityHint.textContent = "Selecting an identity automatically generates and syncs its token in PostgreSQL.";
+        await updateIdentityDisplay();
       } catch {
-        identityHint.textContent = "Manual mode: paste any token from your .env file.";
+        identityHint.textContent = "Could not load identities.";
       }
     }
 
@@ -486,7 +502,7 @@ Payment terms: net 60 days.</textarea>
       const ident = selectedIdentity();
       const company = ident ? ident.company_id : "alder";
       try {
-        const res = await fetch("/dev/state?company_id=" + encodeURIComponent(company));
+        const res = await fetch("/ui/state?company_id=" + encodeURIComponent(company));
         if (!res.ok) return;
         const data = await res.json();
         cabinetCard.style.display = "block";
