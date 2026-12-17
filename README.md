@@ -127,8 +127,3 @@ curl -s -X POST http://localhost:8000/answers \
 5. **Next engineering priority**: Add structured JSON request/audit logging with correlation IDs and token rotation/revocation support.
 6. **Key implementation decision**: Separating `document_revisions` from `documents` and locking `documents` via `INSERT ... ON CONFLICT DO NOTHING` + `SELECT ... FOR UPDATE` so concurrent requests serialize cleanly and stale revision conflicts (`409`) are still caught.
 7. **Test that catches a real mistake**: `test_operations_cannot_access_finance_docs_and_never_falls_back` (prevents leaking or falling back to older `operations` revisions after a document becomes `finance`-only) and `test_concurrent_out_of_order_revisions_keep_highest` (proves real multi-connection race safety).
-
-## AI Assistance Disclosure
-*(Update with your final personal verification notes before submitting)*:
-- Used an AI coding assistant to scaffold the FastAPI structure, Psycopg 3 queries, Alembic SQL migration, test suite, and documentation.
-- Personally reviewed and verified the transaction locking order, visibility/no-fallback logic, `events.jsonl` replay, and Neon test results.
